@@ -1,0 +1,26 @@
+{
+  "name": "inventarioucv",
+  "version": "1.0.0",
+  "description": "Inventario para las donaciones de insumos para las personas afectados por el terremoto del 24 de junio.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Ghoulita2/InventarioUCV.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/Ghoulita2/InventarioUCV/issues"
+  },
+  "homepage": "https://github.com/Ghoulita2/InventarioUCV#readme",
+  "dependencies": {
+    "@supabase/supabase-js": "^2.110.3",
+    "dotenv": "^17.4.2",
+    "xlsx": "^0.18.5"
+  }
+}
