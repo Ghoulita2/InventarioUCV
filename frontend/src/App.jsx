@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import { 
   Package, ArrowUpRight, ArrowDownRight, Search, Plus, FileText, 
-  Settings, CheckCircle, AlertTriangle, AlertCircle, Edit, Trash2, X, Download, Filter, Save, History, ListFilter
+  Settings, CheckCircle, AlertTriangle, AlertCircle, Edit, Trash2, X, Download, Filter, Save, History, ListFilter, RotateCcw
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { jsPDF } from 'jspdf';
@@ -36,6 +36,8 @@ export default function App() {
   // Modales
   const [isTxModalOpen, setIsTxModalOpen] = useState(false);
   const [isProductModalOpen, setIsProductModalOpen] = useState(false);
+  const [isResetModalOpen, setIsResetModalOpen] = useState(false);
+  const [resetConfirmText, setResetConfirmText] = useState('');
   
   // Formulario Transacción
   const [txForm, setTxForm] = useState({
@@ -214,6 +216,36 @@ export default function App() {
       await fetchData();
     } catch (err) {
       alert('Error al eliminar: ' + err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Reiniciar Inventario (Vaciar todo a 0)
+  const handleResetInventory = async () => {
+    if (resetConfirmText.trim().toUpperCase() !== 'REINICIAR') return;
+    setLoading(true);
+    try {
+      // 1. Eliminar todas las transacciones
+      const { error: txErr } = await supabase
+        .from('transactions')
+        .delete()
+        .neq('id', '00000000-0000-0000-0000-000000000000');
+      if (txErr) throw txErr;
+
+      // 2. Eliminar todos los productos
+      const { error: prodErr } = await supabase
+        .from('products')
+        .delete()
+        .neq('id', '00000000-0000-0000-0000-000000000000');
+      if (prodErr) throw prodErr;
+
+      setIsResetModalOpen(false);
+      setResetConfirmText('');
+      await fetchData();
+      alert('¡El inventario ha sido vaciado por completo! Ahora puedes comenzar a registrar productos desde 0.');
+    } catch (err) {
+      alert('Error al reiniciar inventario: ' + err.message);
     } finally {
       setLoading(false);
     }
@@ -537,6 +569,9 @@ export default function App() {
             <div className="page-header">
               <h1 className="page-title">Panel de Control</h1>
               <div className="page-actions">
+                <button className="btn btn-danger" onClick={() => setIsResetModalOpen(true)}>
+                  <RotateCcw size={18} /> Reiniciar Inventario
+                </button>
                 <button className="btn btn-primary" onClick={() => setIsTxModalOpen(true)}>
                   <Plus size={18} /> Registrar Movimiento
                 </button>
@@ -672,6 +707,9 @@ export default function App() {
                 </button>
                 <button className="btn btn-secondary" onClick={exportToPDF}>
                   <FileText size={18} /> Exportar PDF
+                </button>
+                <button className="btn btn-danger" onClick={() => setIsResetModalOpen(true)}>
+                  <RotateCcw size={18} /> Reiniciar Inventario
                 </button>
                 <button className="btn btn-primary" onClick={() => setIsProductModalOpen(true)}>
                   <Plus size={18} /> Nuevo Producto
@@ -1235,6 +1273,67 @@ export default function App() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================
+          MODAL: REINICIAR INVENTARIO
+          ======================================================== */}
+      {isResetModalOpen && (
+        <div className="modal-overlay">
+          <div className="modal-content">
+            <div className="modal-header">
+              <h2 style={{ color: 'var(--danger)' }}>
+                <RotateCcw size={20} /> Reiniciar Inventario
+              </h2>
+              <button 
+                className="modal-close-btn" 
+                onClick={() => { setIsResetModalOpen(false); setResetConfirmText(''); }}
+              >
+                <X size={20} />
+              </button>
+            </div>
+            <div className="modal-body">
+              <div style={{ backgroundColor: 'var(--danger-light)', color: 'var(--danger)', padding: '1rem', borderRadius: 'var(--radius-md)', marginBottom: '1.25rem', fontSize: '0.9rem', lineHeight: '1.5' }}>
+                <strong>¡Atención! Esta acción es irreversible.</strong>
+                <p style={{ marginTop: '0.25rem' }}>
+                  Esta opción eliminará <strong>todos los productos</strong> y <strong>todas las transacciones</strong> del sistema. El inventario quedará vaciado por completo para que puedas comenzar a registrar productos desde 0.
+                </p>
+              </div>
+
+              <div className="form-group">
+                <label>Para confirmar, escribe <strong>REINICIAR</strong> en el campo de texto:</label>
+                <input 
+                  type="text" 
+                  className="form-input" 
+                  placeholder="Escribe REINICIAR"
+                  value={resetConfirmText}
+                  onChange={(e) => setResetConfirmText(e.target.value)}
+                />
+              </div>
+            </div>
+            <div className="modal-footer">
+              <button 
+                type="button" 
+                className="btn btn-secondary" 
+                onClick={() => { setIsResetModalOpen(false); setResetConfirmText(''); }}
+              >
+                Cancelar
+              </button>
+              <button 
+                type="button" 
+                className="btn btn-danger"
+                disabled={resetConfirmText.trim().toUpperCase() !== 'REINICIAR'}
+                style={{ 
+                  opacity: resetConfirmText.trim().toUpperCase() === 'REINICIAR' ? 1 : 0.5, 
+                  cursor: resetConfirmText.trim().toUpperCase() === 'REINICIAR' ? 'pointer' : 'not-allowed' 
+                }}
+                onClick={handleResetInventory}
+              >
+                <RotateCcw size={16} /> Vaciar y Reiniciar Inventario
+              </button>
+            </div>
           </div>
         </div>
       )}
